@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reaction Time Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0b0c0e;
+    --panel: #131418;
+    --panel-2: #181a1f;
+    --fg: #e8e6e1;
+    --muted: #7a7872;
+    --dim: #4a4842;
+    --border: #25272d;
+    --accent: #d4ff3a;
+    --red: #c93838;
+    --green: #2ecc71;
+    --warn: #f5a623;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: 'JetBrains Mono', ui-monospace, 'Courier New', monospace;
+    font-weight: 400;
+    background: var(--bg);
+    color: var(--fg);
+    min-height: 100vh;
+    line-height: 1.5;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: -1px -1px;
+  }
+
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  /* ---------- HEADER ---------- */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.25rem;
+    margin-bottom: 2rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  h1 .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    background: var(--accent);
+    margin-right: 0.55rem;
+    transform: translateY(-1px);
+    box-shadow: 0 0 12px var(--accent);
+  }
+  .meta {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-align: right;
+  }
+  .meta span { color: var(--fg); }
+
+  /* ---------- INSTRUCTIONS ---------- */
+  .instructions {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+    max-width: 60ch;
+    line-height: 1.7;
+  }
+  .instructions strong { color: var(--fg); font-weight: 500; }
+
+  /* ---------- TEST STAGE ---------- */
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 60vh;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    overflow: hidden;
+    transition: background 60ms linear;
+  }
+  .stage::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px dashed var(--border);
+    pointer-events: none;
+  }
+
+  .stage.waiting   { background: var(--red);   border-color: var(--red); }
+  .stage.waiting::before { border-color: rgba(255,255,255,0.15); }
+  .stage.ready     { background: var(--green); border-color: var(--green); }
+  .stage.ready::before   { border-color: rgba(0,0,0,0.2); }
+
+  .stage-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 1rem;
+  }
+
+  .stage-title {
+    font-size: clamp(1.4rem, 4vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .stage-sub {
+    margin-top: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .stage.waiting .stage-title,
+  .stage.ready .stage-title { color: #0b0c0e; }
+  .stage.waiting .stage-sub,
+  .stage.ready .stage-sub { color: rgba(0,0,0,0.55); }
+
+  /* Idle / result custom styling */
+  .stage.idle .stage-title { color: var(--fg); }
+  .stage.idle .stage-sub { color: var(--muted); }
+
+  .result-time {
+    font-size: clamp(2.5rem, 8vw, 4.5rem);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .result-time .unit {
+    font-size: 0.35em;
+    color: var(--muted);
+    margin-left: 0.4rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .result-label {
+    margin-top: 0.75rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .result-tag {
+    display: inline-block;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    margin-top: 0.75rem;
+  }
+  .result-tag.bad { color: var(--warn); border-color: var(--warn); }
+
+  /* ---------- CONTROLS ---------- */
+  .controls {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+  button {
+    font-family: inherit;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--fg);
+    border: 1px solid var(--border);
+    padding: 0.7rem 1.1rem;
+    cursor: pointer;
+    transition: all 120ms ease;
+  }
+  button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  button.primary {
+    background: var(--accent);
+    color: #0b0c0e;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+  button.primary:hover {
+    background: transparent;
+    color: var(--accent);
+  }
+  button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* ---------- PANELS ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    margin-top: 2rem;
+    border: 1px solid var(--border);
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    padding: 1.25rem 1.35rem;
+  }
+  .panel h2 {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .panel h2 .count {
+    color: var(--fg);
+    font-size: 0.7rem;
+  }
+
+  /* ---------- TRIALS LIST ---------- */
+  .trials {
+    list-style: none;
+    max-height: 320px;
+    overflow-y: auto;
+    margin: 0 -0.5rem;
+    padding: 0 0.5rem;
+  }
+  .trials::-webkit-scrollbar { width: 6px; }
+  .trials::-webkit-scrollbar-track { background: transparent; }
+  .trials::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .trial {
+    display: grid;
+    grid-template-columns: 2.2rem 4.5rem 1fr 2.5rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0;
+    font-size: 0.82rem;
+    border-bottom: 1px dotted var(--border);
+  }
+  .trial:last-child { border-bottom: none; }
+  .trial .num { color: var(--dim); font-size: 0.7rem; }
+  .trial .ms { color: var(--fg); font-variant-numeric: tabular-nums; }
+  .trial .ms.fast { color: var(--accent); }
+  .trial .ms.slow { color: var(--warn); }
+  .trial .bar {
+    height: 6px;
+    background: var(--panel-2);
+    position: relative;
+    overflow: hidden;
+  }
+  .trial .bar > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 250ms ease;
+  }
+  .trial .delta {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-align: right;
+  }
+  .trial.false-start .ms { color: var(--red); }
+  .trial.false-start .bar > span { background: var(--red); width: 100% !important; opacity: 0.3; }
+
+  .empty {
+    color: var(--dim);
+    font-size: 0.8rem;
+    padding: 1.5rem 0;
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+
+  /* ---------- STATS ---------- */
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem 1rem; }
+  .stat {
+    border-left: 2px solid var(--border);
+    padding-left: 0.7rem;
+  }
+  .stat .label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .stat .value {
+    font-size: 1.15rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    margin-top: 0.2rem;
+  }
+  .stat .value .u { color: var(--muted); font-size: 0.7rem; margin-left: 0.25rem; }
+  .stat.full { grid-column: 1 / -1; }
+
+  .cv-line {
+    margin-top: 0.4rem;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+  .cv-line .v { color: var(--fg); }
+
+  /* ---------- NOTES ---------- */
+  .notes {
+    margin-top: 2rem;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    padding: 1.25rem 1.35rem;
+  }
+  .notes h2 {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+  .notes p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 0.6rem;
+    max-width: 75ch;
+  }
+  .notes p strong { color: var(--fg); font-weight: 500; }
+  .notes p:last-child { margin-bottom: 0; }
+
+  footer {
+    margin-top: 2rem;
+    color: var(--dim);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-align: center;
+  }
+
+  /* keyboard hint */
+  .kbd {
+    display: inline-block;
+    padding: 0.05rem 0.4rem;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--fg);
+    font-size: 0.7rem;
+    border-radius: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1><span class="dot"></span>Reaction Time Lab</h1>
+    <div class="meta">
+      DISPLAY <span id="refresh-rate">— Hz</span><br/>
+      TIMER&nbsp;&nbsp; <span>performance.now()</span>
+    </div>
+  </header>
+
+  <p class="instructions">
+    When the screen turns <strong style="color:var(--green)">green</strong>, click as fast as you can.
+    If you click while it is still <strong style="color:var(--red)">red</strong> it counts as a
+    <strong>false start</strong>. Press <span class="kbd">Space</span> or click anywhere on the
+    stage. Run as many trials as you want — the more you do, the better the average and the more
+    reliable the spread.
+  </p>
+
+  <div class="stage idle" id="stage" tabindex="0">
+    <div class="stage-content" id="stage-content">
+      <div class="stage-title">Ready</div>
+      <div class="stage-sub">Click or press space to begin</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="btn-start">Begin Trial</button>
+    <button id="btn-reset">Clear Data</button>
+    <button id="btn-export">Export CSV</button>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Trials <span class="count" id="count">0</span></h2>
+      <ul class="trials" id="trials">
+        <li class="empty">No trials yet.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Statistics</h2>
+      <div class="stats">
+        <div class="stat"><div class="label">Mean</div><div class="value" id="stat-mean">— <span class="u">ms</span></div></div>
+        <div class="stat"><div class="label">Median</div><div class="value" id="stat-median">— <span class="u">ms</span></div></div>
+        <div class="stat"><div class="label">Std. Dev.</div><div class="value" id="stat-stdev">— <span class="u">ms</span></div></div>
+        <div class="stat"><div class="label">Range</div><div class="value" id="stat-range">— <span class="u">ms</span></div></div>
+        <div class="stat full">
+          <div class="label">Min / Max</div>
+          <div class="value" id="stat-minmax">— / — <span class="u">ms</span></div>
+          <div class="cv-line">Coefficient of variation: <span class="v" id="stat-cv">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h2>Precision &amp; Method</h2>
+    <p>
+      <strong>How timing works:</strong> When the stage is told to turn green, the browser is asked
+      via <strong>requestAnimationFrame</strong> for the timestamp of the very next frame paint —
+      that is the moment your eye actually sees green. Your click's <strong>event.timeStamp</strong>
+      comes from the same high-resolution clock (<strong>performance.now()</strong>, sub-millisecond),
+      so subtracting the two gives the reaction time without including the computer's earlier setup
+      work.
+    </p>
+    <p>
+      <strong>Hard limits on precision:</strong> the screen itself only updates once per refresh
+      cycle. On a 60 Hz monitor that is one frame every <strong>16.7 ms</strong>; a 120 Hz monitor
+      cuts that to <strong>~8.3 ms</strong>. Mouse polling adds another 1–8 ms of jitter. So even
+      with perfect software, single measurements are only good to about ±10–20 ms.
+    </p>
+    <p>
+      <strong>How precise are <em>your</em> measurements?</strong> Run several trials. The
+      <strong>standard deviation</strong> above tells you how much your own reaction time wanders
+      from trial to trial — that is the real precision of this experiment, and it is almost always
+      bigger than the display/clock limits. If your standard deviation is, say, 25 ms, then a single
+      reaction time of 240 ms really means "roughly 215–265 ms."
+    </p>
+  </div>
+
+  <footer>
+    REACTION TIME LAB · BUILT FOR THE SCIENTIFIC METHOD DISCUSSION
+  </footer>
+
+</div>
+
+<script>
+(() => {
+  // ----- State -----
+  const PHASE = { IDLE: 'idle', WAITING: 'waiting', READY: 'ready', RESULT: 'result', FALSE: 'false' };
+  let phase = PHASE.IDLE;
+  let greenPaintTime = 0;
+  let waitTimeout = null;
+  const trials = []; // { ms, falseStart }
+
+  // ----- Elements -----
+  const stage = document.getElementById('stage');
+  const stageContent = document.getElementById('stage-content');
+  const btnStart = document.getElementById('btn-start');
+  const btnReset = document.getElementById('btn-reset');
+  const btnExport = document.getElementById('btn-export');
+  const trialsEl = document.getElementById('trials');
+  const countEl = document.getElementById('count');
+  const refreshRateEl = document.getElementById('refresh-rate');
+
+  // ----- Refresh-rate detection -----
+  function measureRefreshRate(samples = 30) {
+    return new Promise(resolve => {
+      const times = [];
+      const tick = (t) => {
+        times.push(t);
+        if (times.length <= samples) {
+          requestAnimationFrame(tick);
+        } else {
+          const intervals = [];
+          for (let i = 1; i < times.length; i++) intervals.push(times[i] - times[i-1]);
+          intervals.sort((a,b) => a-b);
+          const median = intervals[Math.floor(intervals.length / 2)];
+          resolve(Math.round(1000 / median));
+        }
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+  measureRefreshRate().then(hz => {
+    refreshRateEl.textContent = hz + ' Hz';
+  });
+
+  // ----- Stage rendering -----
+  function setStage(newPhase, html) {
+    phase = newPhase;
+    stage.classList.remove('idle','waiting','ready','result','false');
+    stage.classList.add(newPhase);
+    stageContent.innerHTML = html;
+  }
+
+  function renderIdle() {
+    setStage(PHASE.IDLE, `
+      <div class="stage-title">Ready</div>
+      <div class="stage-sub">Click or press space to begin</div>
+    `);
+  }
+
+  function renderWaiting() {
+    setStage(PHASE.WAITING, `
+      <div class="stage-title">Wait…</div>
+      <div class="stage-sub">Do not click until green</div>
+    `);
+  }
+
+  function renderReady() {
+    setStage(PHASE.READY, `
+      <div class="stage-title">Click!</div>
+      <div class="stage-sub">Now</div>
+    `);
+  }
+
+  function renderResult(ms) {
+    setStage(PHASE.RESULT, `
+      <div class="result-time">${ms.toFixed(1)}<span class="unit">ms</span></div>
+      <div class="result-label">${labelFor(ms)}</div>
+      <div class="result-label" style="margin-top:1rem;opacity:0.7">Click or press space to go again</div>
+    `);
+  }
+
+  function renderFalseStart() {
+    setStage(PHASE.FALSE, `
+      <div class="stage-title" style="color:var(--red)">False Start</div>
+      <div class="stage-sub">You clicked before green</div>
+      <div class="result-label" style="margin-top:1rem">Click or press space to retry</div>
+    `);
+  }
+
+  function labelFor(ms) {
+    if (ms < 200) return 'Lightning quick';
+    if (ms < 250) return 'Fast';
+    if (ms < 300) return 'Average';
+    if (ms < 400) return 'A bit slow';
+    return 'Slow';
+  }
+
+  // ----- Trial logic -----
+  function beginTrial() {
+    clearTimeout(waitTimeout);
+    renderWaiting();
+    const delay = 1400 + Math.random() * 2600; // 1.4s–4.0s
+    waitTimeout = setTimeout(() => {
+      // Switch stage to green visually, then capture the paint timestamp
+      // The next requestAnimationFrame callback fires immediately before paint;
+      // its argument is the high-resolution timestamp of that frame.
+      renderReady();
+      requestAnimationFrame((t) => {
+        greenPaintTime = t;
+      });
+    }, delay);
+  }
+
+  function handleAction(eventTimeStamp) {
+    if (phase === PHASE.IDLE || phase === PHASE.RESULT || phase === PHASE.FALSE) {
+      beginTrial();
+      return;
+    }
+    if (phase === PHASE.WAITING) {
+      clearTimeout(waitTimeout);
+      trials.push({ ms: null, falseStart: true });
+      renderFalseStart();
+      updateUI();
+      return;
+    }
+    if (phase === PHASE.READY) {
+      const rt = eventTimeStamp - greenPaintTime;
+      if (rt < 0) return; // edge case: click between rAF schedule and paint
+      trials.push({ ms: rt, falseStart: false });
+      renderResult(rt);
+      updateUI();
+    }
+  }
+
+  // ----- Input -----
+  stage.addEventListener('mousedown', (e) => {
+    handleAction(e.timeStamp);
+  });
+  stage.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    handleAction(e.timeStamp);
+  }, { passive: false });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      handleAction(e.timeStamp);
+    }
+  });
+
+  btnStart.addEventListener('click', () => beginTrial());
+  btnReset.addEventListener('click', () => {
+    trials.length = 0;
+    clearTimeout(waitTimeout);
+    renderIdle();
+    updateUI();
+  });
+  btnExport.addEventListener('click', () => {
+    const valid = trials.filter(t => !t.falseStart);
+    let csv = 'trial,reaction_time_ms,false_start\n';
+    trials.forEach((t, i) => {
+      csv += `${i+1},${t.falseStart ? '' : t.ms.toFixed(3)},${t.falseStart}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'reaction-times.csv';
+    a.click();
+  });
+
+  // ----- Stats -----
+  function updateUI() {
+    countEl.textContent = trials.length;
+    renderTrials();
+    renderStats();
+  }
+
+  function renderTrials() {
+    if (trials.length === 0) {
+      trialsEl.innerHTML = '<li class="empty">No trials yet.</li>';
+      return;
+    }
+    const valid = trials.filter(t => !t.falseStart).map(t => t.ms);
+    const max = valid.length ? Math.max(...valid) : 1;
+    const mean = valid.length ? valid.reduce((a,b)=>a+b,0)/valid.length : null;
+
+    let prev = null;
+    trialsEl.innerHTML = trials.map((t, i) => {
+      if (t.falseStart) {
+        return `<li class="trial false-start">
+          <span class="num">${String(i+1).padStart(2,'0')}</span>
+          <span class="ms">false</span>
+          <span class="bar"><span style="width:100%"></span></span>
+          <span class="delta">—</span>
+        </li>`;
+      }
+      const pct = (t.ms / max) * 100;
+      const fastClass = mean && t.ms < mean - 15 ? 'fast' : (mean && t.ms > mean + 15 ? 'slow' : '');
+      let deltaTxt = '—';
+      if (prev !== null) {
+        const d = t.ms - prev;
+        deltaTxt = (d >= 0 ? '+' : '') + d.toFixed(0);
+      }
+      prev = t.ms;
+      return `<li class="trial">
+        <span class="num">${String(i+1).padStart(2,'0')}</span>
+        <span class="ms ${fastClass}">${t.ms.toFixed(1)}</span>
+        <span class="bar"><span style="width:${pct}%"></span></span>
+        <span class="delta">${deltaTxt}</span>
+      </li>`;
+    }).join('');
+    trialsEl.scrollTop = trialsEl.scrollHeight;
+  }
+
+  function renderStats() {
+    const valid = trials.filter(t => !t.falseStart).map(t => t.ms);
+    if (valid.length === 0) {
+      document.getElementById('stat-mean').innerHTML = '— <span class="u">ms</span>';
+      document.getElementById('stat-median').innerHTML = '— <span class="u">ms</span>';
+      document.getElementById('stat-stdev').innerHTML = '— <span class="u">ms</span>';
+      document.getElementById('stat-range').innerHTML = '— <span class="u">ms</span>';
+      document.getElementById('stat-minmax').innerHTML = '— / — <span class="u">ms</span>';
+      document.getElementById('stat-cv').textContent = '—';
+      return;
+    }
+    const n = valid.length;
+    const mean = valid.reduce((a,b)=>a+b,0)/n;
+    const sorted = [...valid].sort((a,b)=>a-b);
+    const median = n % 2 ? sorted[(n-1)/2] : (sorted[n/2-1] + sorted[n/2]) / 2;
+    const variance = valid.reduce((a,b)=>a+(b-mean)**2,0) / (n > 1 ? (n-1) : 1);
+    const stdev = Math.sqrt(variance);
+    const min = sorted[0];
+    const max = sorted[sorted.length-1];
+    const range = max - min;
+    const cv = (stdev / mean) * 100;
+
+    document.getElementById('stat-mean').innerHTML   = `${mean.toFixed(1)} <span class="u">ms</span>`;
+    document.getElementById('stat-median').innerHTML = `${median.toFixed(1)} <span class="u">ms</span>`;
+    document.getElementById('stat-stdev').innerHTML  = `${n > 1 ? stdev.toFixed(1) : '—'} <span class="u">ms</span>`;
+    document.getElementById('stat-range').innerHTML  = `${range.toFixed(1)} <span class="u">ms</span>`;
+    document.getElementById('stat-minmax').innerHTML = `${min.toFixed(1)} / ${max.toFixed(1)} <span class="u">ms</span>`;
+    document.getElementById('stat-cv').textContent   = n > 1 ? cv.toFixed(1) + ' %' : '—';
+  }
+
+  // initial render
+  renderIdle();
+  updateUI();
+})();
+</script>
+</body>
+</html>
